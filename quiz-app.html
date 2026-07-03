@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quiz App</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0d1117 0%, #161b22 60%, #21262d 100%);
+      color: #e6edf3;
+      padding: 2rem 1rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .wrapper { width: 100%; max-width: 620px; }
+
+    /* ── Home Screen ── */
+    .home-screen { text-align: center; padding-top: 2rem; }
+    .home-screen h1 { font-size: 36px; font-weight: 800; margin-bottom: 8px; background: linear-gradient(90deg, #58a6ff, #bc8cff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .home-screen p { color: #8b949e; font-size: 15px; margin-bottom: 2rem; }
+    .category-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+    .cat-card {
+      background: #161b22;
+      border: 1.5px solid #30363d;
+      border-radius: 14px;
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s;
+      text-align: left;
+    }
+    .cat-card:hover { border-color: #58a6ff; transform: translateY(-2px); }
+    .cat-card.selected { border-color: #58a6ff; background: rgba(88,166,255,0.08); }
+    .cat-emoji { font-size: 28px; margin-bottom: 6px; display: block; }
+    .cat-name { font-size: 15px; font-weight: 600; }
+    .cat-count { font-size: 12px; color: #8b949e; margin-top: 2px; }
+    .difficulty-row { display: flex; gap: 8px; justify-content: center; margin-bottom: 1.5rem; }
+    .diff-btn {
+      padding: 7px 20px;
+      border-radius: 20px;
+      border: 1.5px solid #30363d;
+      background: transparent;
+      color: #8b949e;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .diff-btn.active { border-color: #58a6ff; color: #58a6ff; background: rgba(88,166,255,0.1); }
+    .btn-start {
+      width: 100%;
+      height: 50px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(90deg, #58a6ff, #bc8cff);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-start:hover { opacity: 0.9; }
+    .btn-start:active { transform: scale(0.98); }
+    .btn-start:disabled { opacity: 0.4; cursor: default; }
+
+    /* ── Quiz Screen ── */
+    .quiz-screen { display: none; }
+    .quiz-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+    .q-counter { font-size: 13px; color: #8b949e; }
+    .q-counter span { color: #e6edf3; font-weight: 600; }
+    .timer {
+      font-size: 16px;
+      font-weight: 700;
+      padding: 5px 14px;
+      border-radius: 20px;
+      background: #161b22;
+      border: 1.5px solid #30363d;
+      color: #58a6ff;
+      min-width: 60px;
+      text-align: center;
+      transition: color 0.3s, border-color 0.3s;
+    }
+    .timer.warn { color: #f85149; border-color: #f85149; }
+    .score-badge {
+      font-size: 13px;
+      font-weight: 600;
+      color: #3fb950;
+      background: rgba(63,185,80,0.1);
+      border: 1.5px solid rgba(63,185,80,0.3);
+      border-radius: 20px;
+      padding: 5px 14px;
+    }
+
+    /* Progress bar */
+    .progress-track { height: 5px; background: #21262d; border-radius: 3px; margin-bottom: 1.5rem; }
+    .progress-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #58a6ff, #bc8cff); transition: width 0.4s ease; }
+
+    /* Question card */
+    .q-card {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 18px;
+      padding: 2rem;
+      margin-bottom: 1rem;
+    }
+    .q-category { font-size: 11px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+    .q-text { font-size: 18px; font-weight: 600; line-height: 1.55; }
+
+    /* Options */
+    .options-grid { display: grid; gap: 10px; }
+    .option-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1.5px solid #30363d;
+      background: #161b22;
+      color: #e6edf3;
+      font-size: 15px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .option-btn:hover:not(:disabled) { border-color: #58a6ff; background: rgba(88,166,255,0.06); }
+    .option-btn:active:not(:disabled) { transform: scale(0.99); }
+    .option-label {
+      width: 26px; height: 26px;
+      border-radius: 8px;
+      background: #21262d;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .option-btn.correct { border-color: #3fb950; background: rgba(63,185,80,0.1); }
+    .option-btn.correct .option-label { background: #3fb950; color: #0d1117; }
+    .option-btn.wrong { border-color: #f85149; background: rgba(248,81,73,0.1); }
+    .option-btn.wrong .option-label { background: #f85149; color: #fff; }
+    .option-btn:disabled { cursor: default; }
+
+    /* Explanation */
+    .explanation {
+      background: rgba(88,166,255,0.06);
+      border: 1px solid rgba(88,166,255,0.2);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 14px;
+      color: #8b949e;
+      line-height: 1.6;
+      margin-top: 4px;
+      display: none;
+    }
+    .explanation strong { color: #58a6ff; }
+
+    .btn-next {
+      width: 100%;
+      height: 48px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(90deg, #58a6ff, #bc8cff);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 14px;
+      display: none;
+      transition: opacity 0.15s;
+    }
+    .btn-next:hover { opacity: 0.9; }
+
+    /* ── Result Screen ── */
+    .result-screen { display: none; text-align: center; }
+    .result-emoji { font-size: 64px; margin-bottom: 10px; }
+    .result-title { font-size: 28px; font-weight: 800; margin-bottom: 6px; }
+    .result-subtitle { color: #8b949e; font-size: 15px; margin-bottom: 1.5rem; }
+    .score-ring-wrap { display: flex; justify-content: center; margin-bottom: 1.5rem; }
+    .score-ring { position: relative; width: 140px; height: 140px; }
+    .score-ring svg { transform: rotate(-90deg); }
+    .score-ring-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+    .score-ring-text .pct { font-size: 32px; font-weight: 800; }
+    .score-ring-text .label { font-size: 12px; color: #8b949e; }
+
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+    .stat-box { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 14px 10px; }
+    .stat-box .val { font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+    .stat-box .lbl { font-size: 11px; color: #8b949e; }
+    .val.green { color: #3fb950; }
+    .val.red { color: #f85149; }
+    .val.blue { color: #58a6ff; }
+
+    /* Review */
+    .review-title { font-size: 14px; font-weight: 700; color: #8b949e; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; text-align: left; }
+    .review-item {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+    .review-item .ri-q { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .review-item .ri-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 4px; }
+    .ri-badge { padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .ri-badge.correct { background: rgba(63,185,80,0.15); color: #3fb950; }
+    .ri-badge.wrong { background: rgba(248,81,73,0.15); color: #f85149; }
+    .ri-ans { color: #8b949e; }
+    .ri-ans.correct { color: #3fb950; }
+
+    .btn-restart {
+      width: 100%;
+      height: 48px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(90deg, #58a6ff, #bc8cff);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 1rem;
+      transition: opacity 0.15s;
+    }
+    .btn-restart:hover { opacity: 0.9; }
+
+    @media (max-width: 420px) {
+      .category-grid { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: repeat(3,1fr); }
+      .q-text { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HOME -->
+  <div class="home-screen" id="homeScreen">
+    <h1>🧠 Quiz Challenge</h1>
+    <p>Test your knowledge across different categories</p>
+
+    <div class="category-grid" id="categoryGrid"></div>
+
+    <div class="difficulty-row">
+      <button class="diff-btn active" data-diff="all" onclick="selectDiff(this)">All</button>
+      <button class="diff-btn" data-diff="easy" onclick="selectDiff(this)">Easy</button>
+      <button class="diff-btn" data-diff="medium" onclick="selectDiff(this)">Medium</button>
+      <button class="diff-btn" data-diff="hard" onclick="selectDiff(this)">Hard</button>
+    </div>
+
+    <button class="btn-start" id="btnStart" onclick="startQuiz()">Start Quiz →</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="quiz-screen" id="quizScreen">
+    <div class="quiz-header">
+      <div class="q-counter">Question <span id="qNum">1</span> of <span id="qTotal">10</span></div>
+      <div class="timer" id="timer">15</div>
+      <div class="score-badge">✓ <span id="liveScore">0</span></div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="q-card">
+      <div class="q-category" id="qCategory"></div>
+      <div class="q-text" id="qText"></div>
+    </div>
+    <div class="options-grid" id="optionsGrid"></div>
+    <div class="explanation" id="explanation"></div>
+    <button class="btn-next" id="btnNext" onclick="nextQuestion()">Next →</button>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result-screen" id="resultScreen">
+    <div class="result-emoji" id="resultEmoji"></div>
+    <div class="result-title" id="resultTitle"></div>
+    <div class="result-subtitle" id="resultSubtitle"></div>
+    <div class="score-ring-wrap">
+      <div class="score-ring">
+        <svg width="140" height="140" viewBox="0 0 140 140">
+          <circle cx="70" cy="70" r="58" fill="none" stroke="#21262d" stroke-width="12"/>
+          <circle id="ringArc" cx="70" cy="70" r="58" fill="none" stroke="url(#grad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="364.4" stroke-dashoffset="364.4"/>
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#58a6ff"/>
+              <stop offset="100%" stop-color="#bc8cff"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="score-ring-text">
+          <div class="pct" id="pctText">0%</div>
+          <div class="label">Score</div>
+        </div>
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box"><div class="val green" id="resCorrect">0</div><div class="lbl">Correct</div></div>
+      <div class="stat-box"><div class="val red" id="resWrong">0</div><div class="lbl">Wrong</div></div>
+      <div class="stat-box"><div class="val blue" id="resTime">0s</div><div class="lbl">Avg time</div></div>
+    </div>
+    <div class="review-title">Review answers</div>
+    <div id="reviewList"></div>
+    <button class="btn-restart" onclick="goHome()">← Play Again</button>
+  </div>
+</div>
+
+<script>
+  // ── Question Bank ──
+  const QUESTIONS = [
+    // Science
+    { category:'🔬 Science', q:'What is the chemical symbol for Gold?', options:['Au','Ag','Go','Gd'], answer:0, diff:'easy', explanation:'Gold\'s symbol Au comes from the Latin word "Aurum".' },
+    { category:'🔬 Science', q:'How many bones are in the adult human body?', options:['196','206','216','226'], answer:1, diff:'medium', explanation:'Adults have 206 bones. Babies are born with about 270, many of which fuse together.' },
+    { category:'🔬 Science', q:'What is the speed of light in a vacuum?', options:['300,000 km/s','150,000 km/s','450,000 km/s','1,000,000 km/s'], answer:0, diff:'medium', explanation:'Light travels at approximately 299,792 km/s (often rounded to 300,000 km/s).' },
+    { category:'🔬 Science', q:'Which planet has the most moons?', options:['Jupiter','Saturn','Uranus','Neptune'], answer:1, diff:'hard', explanation:'Saturn holds the record with 146 confirmed moons as of 2024, surpassing Jupiter.' },
+    { category:'🔬 Science', q:'What gas do plants absorb during photosynthesis?', options:['Oxygen','Nitrogen','Carbon Dioxide','Hydrogen'], answer:2, diff:'easy', explanation:'Plants absorb CO₂ and release oxygen through photosynthesis.' },
+
+    // History
+    { category:'📜 History', q:'In which year did World War II end?', options:['1943','1944','1945','1946'], answer:2, diff:'easy', explanation:'WWII ended in 1945 — V-E Day was May 8, and V-J Day was September 2.' },
+    { category:'📜 History', q:'Who was the first President of the United States?', options:['John Adams','Thomas Jefferson','Benjamin Franklin','George Washington'], answer:3, diff:'easy', explanation:'George Washington served as the first US President from 1789 to 1797.' },
+    { category:'📜 History', q:'The Great Wall of China was primarily built during which dynasty?', options:['Tang','Han','Ming','Qin'], answer:2, diff:'medium', explanation:'While construction began in the Qin dynasty, most of the surviving wall was built during the Ming dynasty (1368–1644).' },
+    { category:'📜 History', q:'Which ancient wonder was located in Alexandria, Egypt?', options:['Colossus of Rhodes','Lighthouse of Alexandria','Temple of Artemis','Statue of Zeus'], answer:1, diff:'medium', explanation:'The Lighthouse of Alexandria (Pharos) was one of the Seven Wonders of the Ancient World.' },
+    { category:'📜 History', q:'Which treaty ended the First World War?', options:['Treaty of Paris','Treaty of Versailles','Treaty of Vienna','Treaty of Westphalia'], answer:1, diff:'medium', explanation:'The Treaty of Versailles, signed on June 28, 1919, officially ended WWI.' },
+
+    // Technology
+    { category:'💻 Technology', q:'What does "HTTP" stand for?', options:['HyperText Transfer Protocol','High Tech Transfer Process','Hyperlink Text Transfer Protocol','HyperText Technical Protocol'], answer:0, diff:'easy', explanation:'HTTP (HyperText Transfer Protocol) is the foundation of data communication on the web.' },
+    { category:'💻 Technology', q:'Who co-founded Apple Inc. with Steve Jobs?', options:['Bill Gates','Steve Wozniak','Paul Allen','Gordon Moore'], answer:1, diff:'easy', explanation:'Steve Wozniak co-founded Apple with Steve Jobs and Ronald Wayne in 1976.' },
+    { category:'💻 Technology', q:'What programming language was created by Brendan Eich in 10 days?', options:['Python','Java','JavaScript','PHP'], answer:2, diff:'medium', explanation:'Brendan Eich created JavaScript in just 10 days in 1995 while working at Netscape.' },
+    { category:'💻 Technology', q:'What does "RAM" stand for?', options:['Random Access Memory','Read And Memorize','Remote Access Module','Random Array Memory'], answer:0, diff:'easy', explanation:'RAM (Random Access Memory) is the primary short-term memory of a computer.' },
+    { category:'💻 Technology', q:'In binary, what is the decimal number 10?', options:['1000','1010','0110','1100'], answer:1, diff:'hard', explanation:'10 in decimal = 1010 in binary (8+2=10).' },
+
+    // Geography
+    { category:'🌍 Geography', q:'What is the capital of Australia?', options:['Sydney','Melbourne','Canberra','Brisbane'], answer:2, diff:'medium', explanation:'Canberra is Australia\'s capital — chosen as a compromise between rival cities Sydney and Melbourne.' },
+    { category:'🌍 Geography', q:'Which is the longest river in the world?', options:['Amazon','Congo','Yangtze','Nile'], answer:3, diff:'easy', explanation:'The Nile, at approximately 6,650 km, is generally considered the longest river in the world.' },
+    { category:'🌍 Geography', q:'Mount Everest lies on the border between which two countries?', options:['India & Tibet','Nepal & Tibet','Nepal & China','India & Nepal'], answer:2, diff:'medium', explanation:'Everest sits on the border of Nepal and China (Tibet Autonomous Region).' },
+    { category:'🌍 Geography', q:'How many countries share a land border with France?', options:['6','7','8','9'], answer:2, diff:'hard', explanation:'France shares borders with 8 countries: Belgium, Luxembourg, Germany, Switzerland, Italy, Monaco, Spain, and Andorra.' },
+    { category:'🌍 Geography', q:'What is the smallest country in the world?', options:['Monaco','San Marino','Liechtenstein','Vatican City'], answer:3, diff:'easy', explanation:'Vatican City, at just 0.44 km², is the smallest country in the world.' },
+
+    // Pop Culture
+    { category:'🎬 Pop Culture', q:'Which movie features the quote "May the Force be with you"?', options:['The Matrix','Star Wars','Star Trek','Dune'], answer:1, diff:'easy', explanation:'This iconic quote is from the Star Wars franchise, first appearing in "A New Hope" (1977).' },
+    { category:'🎬 Pop Culture', q:'Who painted the Mona Lisa?', options:['Michelangelo','Raphael','Leonardo da Vinci','Donatello'], answer:2, diff:'easy', explanation:'Leonardo da Vinci painted the Mona Lisa, likely between 1503 and 1519.' },
+    { category:'🎬 Pop Culture', q:'Which band performed "Bohemian Rhapsody"?', options:['The Beatles','Led Zeppelin','Queen','The Rolling Stones'], answer:2, diff:'easy', explanation:'"Bohemian Rhapsody" was written by Freddie Mercury and performed by Queen in 1975.' },
+    { category:'🎬 Pop Culture', q:'In which fictional city does Batman operate?', options:['Metropolis','Star City','Central City','Gotham City'], answer:3, diff:'easy', explanation:'Batman, aka Bruce Wayne, protects Gotham City from crime and supervillains.' },
+    { category:'🎬 Pop Culture', q:'How many Harry Potter books are in J.K. Rowling\'s original series?', options:['5','6','7','8'], answer:2, diff:'easy', explanation:'There are 7 books in the original Harry Potter series, from "The Philosopher\'s Stone" to "The Deathly Hallows".' },
+  ];
+
+  const CATEGORIES = ['🔬 Science','📜 History','💻 Technology','🌍 Geography','🎬 Pop Culture'];
+
+  // State
+  let selectedCats = new Set(CATEGORIES);
+  let selectedDiff = 'all';
+  let quizQuestions = [];
+  let currentIdx = 0;
+  let score = 0;
+  let timerInterval = null;
+  let timeLeft = 15;
+  let timeTaken = 0;
+  let timings = [];
+  let userAnswers = [];
+
+  // ── Home Screen Setup ──
+  function buildCategoryGrid() {
+    const grid = document.getElementById('categoryGrid');
+    grid.innerHTML = CATEGORIES.map(cat => {
+      const count = QUESTIONS.filter(q => q.category === cat).length;
+      return `<div class="cat-card selected" data-cat="${cat}" onclick="toggleCat(this)">
+        <span class="cat-emoji">${cat.split(' ')[0]}</span>
+        <div class="cat-name">${cat.split(' ').slice(1).join(' ')}</div>
+        <div class="cat-count">${count} questions</div>
+      </div>`;
+    }).join('');
+  }
+
+  function toggleCat(el) {
+    const cat = el.dataset.cat;
+    if (selectedCats.has(cat)) {
+      if (selectedCats.size === 1) return;
+      selectedCats.delete(cat);
+      el.classList.remove('selected');
+    } else {
+      selectedCats.add(cat);
+      el.classList.add('selected');
+    }
+    updateStartBtn();
+  }
+
+  function selectDiff(el) {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    selectedDiff = el.dataset.diff;
+    updateStartBtn();
+  }
+
+  function updateStartBtn() {
+    const available = getFilteredQuestions();
+    const btn = document.getElementById('btnStart');
+    btn.disabled = available.length === 0;
+    btn.textContent = available.length === 0 ? 'No questions match' : `Start Quiz (${Math.min(10, available.length)} Qs) →`;
+  }
+
+  function getFilteredQuestions() {
+    return QUESTIONS.filter(q =>
+      selectedCats.has(q.category) &&
+      (selectedDiff === 'all' || q.diff === selectedDiff)
+    );
+  }
+
+  function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+  function startQuiz() {
+    const pool = getFilteredQuestions();
+    quizQuestions = shuffle(pool).slice(0, 10);
+    currentIdx = 0; score = 0; userAnswers = []; timings = [];
+    document.getElementById('qTotal').textContent = quizQuestions.length;
+    document.getElementById('liveScore').textContent = 0;
+    show('quizScreen');
+    loadQuestion();
+  }
+
+  // ── Quiz Screen ──
+  function loadQuestion() {
+    const q = quizQuestions[currentIdx];
+    const total = quizQuestions.length;
+
+    document.getElementById('qNum').textContent = currentIdx + 1;
+    document.getElementById('progressFill').style.width = (currentIdx / total * 100) + '%';
+    document.getElementById('qCategory').textContent = q.category;
+    document.getElementById('qText').textContent = q.q;
+    document.getElementById('explanation').style.display = 'none';
+    document.getElementById('btnNext').style.display = 'none';
+
+    const labels = ['A','B','C','D'];
+    const opts = shuffle(q.options.map((o,i) => ({ text: o, isCorrect: i === q.answer })));
+
+    document.getElementById('optionsGrid').innerHTML = opts.map((o, i) => `
+      <button class="option-btn" onclick="selectAnswer(this, ${o.isCorrect}, '${o.text.replace(/'/g,"\\'")}')">
+        <span class="option-label">${labels[i]}</span>
+        <span>${o.text}</span>
+      </button>`).join('');
+
+    startTimer();
+  }
+
+  function startTimer() {
+    clearInterval(timerInterval);
+    timeLeft = 15; timeTaken = 0;
+    const el = document.getElementById('timer');
+    el.textContent = timeLeft;
+    el.className = 'timer';
+    timerInterval = setInterval(() => {
+      timeLeft--; timeTaken++;
+      el.textContent = timeLeft;
+      if (timeLeft <= 5) el.className = 'timer warn';
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        timeUp();
+      }
+    }, 1000);
+  }
+
+  function timeUp() {
+    timings.push(15);
+    userAnswers.push({ q: quizQuestions[currentIdx], userAns: null, correct: false });
+    disableOptions(null);
+    showExplanation();
+  }
+
+  function selectAnswer(btn, isCorrect, text) {
+    clearInterval(timerInterval);
+    timings.push(15 - timeLeft + 1);
+    const q = quizQuestions[currentIdx];
+    userAnswers.push({ q, userAns: text, correct: isCorrect });
+
+    if (isCorrect) { score++; document.getElementById('liveScore').textContent = score; }
+    btn.classList.add(isCorrect ? 'correct' : 'wrong');
+    disableOptions(isCorrect ? null : btn);
+    showExplanation();
+  }
+
+  function disableOptions(wrongBtn) {
+    const btns = document.querySelectorAll('.option-btn');
+    btns.forEach(b => {
+      b.disabled = true;
+      // find the correct answer and highlight it
+      const spans = b.querySelectorAll('span');
+      const text = spans[1] ? spans[1].textContent : '';
+      const q = quizQuestions[currentIdx];
+      const correctText = q.options[q.answer];
+      if (text === correctText) b.classList.add('correct');
+    });
+    document.getElementById('btnNext').style.display = 'block';
+  }
+
+  function showExplanation() {
+    const q = quizQuestions[currentIdx];
+    const el = document.getElementById('explanation');
+    el.innerHTML = `<strong>💡 Did you know?</strong> ${q.explanation}`;
+    el.style.display = 'block';
+  }
+
+  function nextQuestion() {
+    currentIdx++;
+    if (currentIdx >= quizQuestions.length) { showResult(); return; }
+    loadQuestion();
+  }
+
+  // ── Result Screen ──
+  function showResult() {
+    const total = quizQuestions.length;
+    const pct = Math.round(score / total * 100);
+    const avgTime = Math.round(timings.reduce((a,b) => a+b, 0) / timings.length);
+
+    const emoji = pct >= 80 ? '🏆' : pct >= 60 ? '🌟' : pct >= 40 ? '👍' : '📚';
+    const title = pct >= 80 ? 'Excellent!' : pct >= 60 ? 'Well done!' : pct >= 40 ? 'Good try!' : 'Keep learning!';
+    const subtitle = `You scored ${score} out of ${total} questions`;
+
+    document.getElementById('resultEmoji').textContent = emoji;
+    document.getElementById('resultTitle').textContent = title;
+    document.getElementById('resultSubtitle').textContent = subtitle;
+    document.getElementById('pctText').textContent = pct + '%';
+    document.getElementById('resCorrect').textContent = score;
+    document.getElementById('resWrong').textContent = total - score;
+    document.getElementById('resTime').textContent = avgTime + 's';
+
+    // Animate ring
+    const circumference = 364.4;
+    const offset = circumference - (pct / 100 * circumference);
+    setTimeout(() => { document.getElementById('ringArc').style.strokeDashoffset = offset; }, 100);
+
+    // Review list
+    document.getElementById('reviewList').innerHTML = userAnswers.map((ua, i) => `
+      <div class="review-item">
+        <div class="ri-q">${i+1}. ${ua.q.q}</div>
+        <div class="ri-row">
+          <span class="ri-badge ${ua.correct ? 'correct' : 'wrong'}">${ua.correct ? '✓ Correct' : '✗ Wrong'}</span>
+          <span class="ri-ans ${ua.correct ? 'correct' : ''}">${ua.correct ? ua.userAns : (ua.userAns ? `Your answer: ${ua.userAns} · ` : 'Timed out · ') + 'Correct: ' + ua.q.options[ua.q.answer]}</span>
+        </div>
+      </div>`).join('');
+
+    show('resultScreen');
+  }
+
+  function goHome() {
+    clearInterval(timerInterval);
+    show('homeScreen');
+    updateStartBtn();
+  }
+
+  function show(screen) {
+    ['homeScreen','quizScreen','resultScreen'].forEach(id => {
+      document.getElementById(id).style.display = id === screen ? (id === 'quizScreen' || id === 'homeScreen' ? 'block' : 'block') : 'none';
+    });
+  }
+
+  // Init
+  buildCategoryGrid();
+  updateStartBtn();
+  show('homeScreen');
+</script>
+</body>
+</html>
